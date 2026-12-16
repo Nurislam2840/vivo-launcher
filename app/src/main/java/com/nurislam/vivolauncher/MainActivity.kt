@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -28,7 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -46,7 +46,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -230,12 +229,13 @@ fun HomeLauncher(
     var silent by remember { mutableStateOf(false) }
     var toastMessage by remember { mutableStateOf<String?>(null) }
 
-    var updateInfo by remember { mutableStateOf<SystemControllers.UpdateInfo?>(null) }
+    // ✅ ফিক্স: UpdateInfo সরাসরি টপ-লেভেল টাইপ হিসেবে ব্যবহৃত
+    var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var checkingUpdate by remember { mutableStateOf(false) }
 
     val notifications by LauncherNotificationListener.notifications.collectAsState()
 
-    // Wallpaper picker
+    // ✅ ফিক্স: rememberLauncherForActivityResult ইমপোর্ট করা হয়েছে
     val wallpaperPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -250,7 +250,6 @@ fun HomeLauncher(
         }
     }
 
-    // Load apps & state
     LaunchedEffect(Unit) {
         val apps = withContext(Dispatchers.IO) { SystemControllers.loadInstalledApps(context) }
         appList = apps
@@ -263,7 +262,6 @@ fun HomeLauncher(
         silent = SystemControllers.isSilentMode(context)
     }
 
-    // Refresh periodically on notification/drawer close
     val visibleApps = remember(appList, hiddenApps) {
         appList.filter { it.packageName !in hiddenApps }
     }
@@ -272,7 +270,6 @@ fun HomeLauncher(
         else visibleApps.filter { it.name.contains(searchQuery, true) || it.packageName.contains(searchQuery, true) }
     }
 
-    // Back handling
     BackHandler(enabled = true) {
         when {
             showNotificationPanel -> showNotificationPanel = false
@@ -286,7 +283,6 @@ fun HomeLauncher(
     }
 
     Box(Modifier.fillMaxSize()) {
-        // Background
         if (customWallpaper != null) {
             Image(
                 bitmap = customWallpaper!!,
@@ -323,13 +319,9 @@ fun HomeLauncher(
             )
 
             Spacer(Modifier.height(10.dp))
-
-            // Search bar
             GlassSearchBar(searchQuery, onChange = { searchQuery = it })
-
             Spacer(Modifier.height(10.dp))
 
-            // Pager home vs drawer
             if (showAppDrawer || searchQuery.isNotBlank()) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
@@ -414,7 +406,6 @@ fun HomeLauncher(
 
             Spacer(Modifier.height(8.dp))
 
-            // Real dynamic Dock
             GlassDock(
                 dockApps = dockApps,
                 onAppClick = { pkg -> SystemControllers.launchApp(context, pkg) },
@@ -423,7 +414,6 @@ fun HomeLauncher(
             )
         }
 
-        // Overlays
         if (showNotificationPanel) {
             NotificationCenterPanel(
                 notifications = notifications,
@@ -536,7 +526,6 @@ fun HomeLauncher(
             )
         }
 
-        // App action dialog
         selectedApp?.let { app ->
             AppActionDialog(
                 app = app,
@@ -566,7 +555,6 @@ fun HomeLauncher(
             )
         }
 
-        // Toast-like banner
         toastMessage?.let { msg ->
             LaunchedEffect(msg) {
                 kotlinx.coroutines.delay(2500)
@@ -974,7 +962,7 @@ fun SettingsPanel(
     onResetWallpaper: () -> Unit,
     onUnhide: (String) -> Unit,
     checkingUpdate: Boolean,
-    updateInfo: SystemControllers.UpdateInfo?,
+    updateInfo: UpdateInfo?,
     onCheckUpdate: () -> Unit,
     onOpenUpdatePage: (String) -> Unit,
     onDismiss: () -> Unit
