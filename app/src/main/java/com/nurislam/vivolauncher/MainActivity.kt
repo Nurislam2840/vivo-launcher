@@ -198,6 +198,7 @@ fun LockScreen(onUnlock: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeLauncher(
     prefs: PrefsHelper,
@@ -229,13 +230,11 @@ fun HomeLauncher(
     var silent by remember { mutableStateOf(false) }
     var toastMessage by remember { mutableStateOf<String?>(null) }
 
-    // ✅ ফিক্স: UpdateInfo সরাসরি টপ-লেভেল টাইপ হিসেবে ব্যবহৃত
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var checkingUpdate by remember { mutableStateOf(false) }
 
     val notifications by LauncherNotificationListener.notifications.collectAsState()
 
-    // ✅ ফিক্স: rememberLauncherForActivityResult ইমপোর্ট করা হয়েছে
     val wallpaperPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
